@@ -23,6 +23,7 @@ import { OVERVIEW_CALLOUTS, OVERVIEW_CAM, OVERVIEW_EXPLODE_CAM, ZONES, ZONE_BY_I
 import { WEATHER_LABEL, WeatherSystem, type WeatherId } from './weather';
 import { Hud } from './hud';
 import { Soundscape } from './audio';
+import { isTouch } from './device';
 
 type View = 'overview' | 'detail' | 'explode';
 
@@ -36,7 +37,7 @@ loading.textContent = 'Hoàng Thành Thăng Long · đang dựng sa bàn…';
 document.body.appendChild(loading);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -49,6 +50,14 @@ app.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.5, 1200);
 camera.position.set(...OVERVIEW_CAM.pos);
+/** narrow screens: widen the vertical fov so the diorama is not cropped at the sides */
+function fitFov() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  const half = Math.tan(THREE.MathUtils.degToRad(15)) * Math.max(1, 1.4 / camera.aspect);
+  camera.fov = Math.min(68, THREE.MathUtils.radToDeg(Math.atan(half)) * 2);
+  camera.updateProjectionMatrix();
+}
+fitFov();
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(...OVERVIEW_CAM.target);
@@ -256,31 +265,55 @@ const hud = new Hud({
   scrubEnd: () => { S.scrubbing = false; },
   weather: (w) => setWeather(w),
   sound: () => { void toggleSound(); },
+  ceremony: () => setCeremony(!S.ceremony),
 });
 
 /* ---------------- input ---------------- */
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let mouse: { x: number; y: number } | null = null;
-let down: { x: number; y: number; t: number } | null = null;
+let down: { id: number; x: number; y: number; t: number } | null = null;
 let soundUnlocked = false;
-renderer.domElement.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; S.forcedHover = undefined; });
-renderer.domElement.addEventListener('pointerleave', () => { mouse = null; });
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  down = { x: e.clientX, y: e.clientY, t: performance.now() };
-  if (!soundUnlocked) { soundUnlocked = true; void audio.toggle(true).then(() => audio.setWeather(S.weather)); }
+const touches = new Set<number>();
+function unlockSound() {
+  if (soundUnlocked) return;
+  soundUnlocked = true;
+  void audio.toggle(true).then(() => audio.setWeather(S.weather));
+}
+function zoneAt(x: number, y: number): ZoneId | null {
+  ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(hitboxes, false)[0];
+  return hit ? (hit.object.userData.zone as ZoneId) : null;
+}
+const el = renderer.domElement;
+el.addEventListener('pointermove', (e) => {
+  S.forcedHover = undefined;
+  if (e.pointerType !== 'touch') mouse = { x: e.clientX, y: e.clientY }; // touch has no hover
+});
+el.addEventListener('pointerleave', () => { mouse = null; });
+el.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') { touches.add(e.pointerId); mouse = null; S.forcedHover = undefined; }
+  else unlockSound();
+  // a second finger means pinch / pan, never a tap
+  down = touches.size > 1 ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
   if (glide.active) { glide.active = false; controls.enabled = true; }
 });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down) return;
+el.addEventListener('pointerup', (e) => {
+  touches.delete(e.pointerId);
+  // mobile browsers only allow audio to start from the release of a touch
+  if (e.pointerType === 'touch') unlockSound();
+  if (!down || down.id !== e.pointerId) return;
+  const slop = e.pointerType === 'touch' ? 12 : 5;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-  if (moved < 5 && performance.now() - down.t < 450 && S.hoveredZone) {
+  const z = moved < slop && performance.now() - down.t < 450 ? zoneAt(e.clientX, e.clientY) : null;
+  if (z) {
     audio.click();
-    if (S.view === 'explode') setView('explode', S.hoveredZone);
-    else setView('detail', S.hoveredZone);
+    setView(S.view === 'explode' ? 'explode' : 'detail', z);
   }
   down = null;
 });
+el.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); down = null; });
 window.addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement)?.tagName === 'INPUT' && e.code !== 'Space') return;
   switch (e.code) {
@@ -302,7 +335,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('resize', () => {
   const w = window.innerWidth, h = window.innerHeight;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  fitFov();
   renderer.setSize(w, h); composer.setSize(w, h); bloom.setSize(w / 2, h / 2);
 });
 
@@ -310,10 +343,7 @@ function pickZone(): ZoneId | null {
   if (S.forcedHover !== undefined) return S.forcedHover;
   if (!mouse) return null;
   if (down) return S.hoveredZone;
-  ndc.set((mouse.x / window.innerWidth) * 2 - 1, -(mouse.y / window.innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(hitboxes, false)[0];
-  return hit ? (hit.object.userData.zone as ZoneId) : null;
+  return zoneAt(mouse.x, mouse.y);
 }
 
 /* ---------------- per-frame simulation ---------------- */

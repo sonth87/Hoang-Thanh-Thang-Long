@@ -1,4 +1,5 @@
 import type { ZoneId } from './parts';
+import { compactQuery } from './device';
 import { ZONES, ZONE_BY_ID, type CalloutDef } from './zones/meta';
 import { WEATHER_LABEL, type WeatherId } from './weather';
 
@@ -12,6 +13,7 @@ export interface HudCallbacks {
   scrubEnd(): void;
   weather(w: WeatherId): void;
   sound(): void;
+  ceremony(): void;
 }
 
 const h = (tag: string, cls = '', html = '') => {
@@ -40,6 +42,10 @@ export class Hud {
   private pct!: HTMLElement;
   private stageBars: HTMLElement[] = [];
   private toastT = 0;
+  private shownZone: ZoneId | null = null;
+  private ceremonyPill!: HTMLElement;
+  private markers: HTMLButtonElement[] = [];
+  private picked: string | null = null;
   layout: CalloutLayout = { count: 0, overlaps: 0, outOfBounds: 0, hudOverlaps: 0 };
 
   constructor(private cb: HudCallbacks) {
@@ -50,7 +56,7 @@ export class Hud {
     this.hdr.id = 'hdr';
     this.hdr.append(
       h('div', 't1', 'THANG LONG IMPERIAL CITADEL · 1:100 MULTI-ZONE DIORAMA'),
-      h('div', 't2', 'Hoàng Thành Thăng Long · Quần Thể Hiện Tại &amp; Phục Dựng Quá Khứ'),
+      h('div', 't2', 'Hoàng Thành Thăng Long<span class="long"> · Quần Thể Hiện Tại &amp; Phục Dựng Quá Khứ</span>'),
       this.tele,
     );
     for (const [k, label] of [['mode', 'Chế độ'], ['era', 'Thời kỳ'], ['res', 'Phục dựng'], ['cli', 'Khí hậu'], ['perf', 'Kỹ thuật']]) {
@@ -62,17 +68,21 @@ export class Hud {
 
     /* climate pills */
     this.climate.id = 'climate';
-    const k3 = h('span', 'pill', '<kbd>3</kbd>'); k3.style.cursor = 'default'; k3.style.padding = '0 8px';
+    const k3 = h('span', 'pill key-hint', '<kbd>3</kbd>'); k3.style.cursor = 'default'; k3.style.padding = '0 8px';
     this.climate.append(k3);
     const dots: Record<WeatherId, string> = { autumn: '#e8a24c', night: '#7d8fd6', drizzle: '#aeb8c0' };
+    const shortW: Record<WeatherId, string> = { autumn: 'Thu', night: 'Đêm', drizzle: 'Mưa' };
     for (const w of ['autumn', 'night', 'drizzle'] as WeatherId[]) {
-      const p = h('button', 'pill pe', `<span class="dot" style="background:${dots[w]}"></span>${WEATHER_LABEL[w]}`);
+      const p = h('button', 'pill pe', `<span class="dot" style="background:${dots[w]}"></span><span class="long">${WEATHER_LABEL[w]}</span><span class="short">${shortW[w]}</span>`);
       p.onclick = () => cb.weather(w);
       this.wPills.set(w, p); this.climate.append(p);
     }
-    this.soundPill = h('button', 'pill pe', '<kbd>M</kbd><span>Âm Thanh Thăng Long</span>');
+    this.soundPill = h('button', 'pill pe', '<kbd>M</kbd><span class="long">Âm Thanh Thăng Long</span><span class="short">Âm thanh</span>');
     this.soundPill.onclick = () => cb.sound();
     this.climate.append(this.soundPill);
+    this.ceremonyPill = h('button', 'pill pe compact-only', 'Đại lễ');
+    this.ceremonyPill.onclick = () => cb.ceremony();
+    this.climate.append(this.ceremonyPill);
     this.root.append(this.climate);
 
     /* zone pills */
@@ -90,19 +100,19 @@ export class Hud {
 
     /* dock */
     this.dock.id = 'dock'; this.dock.classList.add('pe');
-    const mk = (key: string, label: string, fn: () => void, id: string) => {
-      const b = h('button', 'btn', `<kbd>${key}</kbd>${label}`); b.onclick = fn; this.bView[id] = b; return b;
+    const mk = (key: string, label: string, short: string, fn: () => void, id: string) => {
+      const b = h('button', 'btn', `<kbd>${key}</kbd><span class="long">${label}</span><span class="short">${short}</span>`); b.classList.add(`b-${id}`); b.onclick = fn; this.bView[id] = b; return b;
     };
     this.dock.append(
-      mk('1', 'Toàn Cảnh Quần Thể', () => cb.overview(), 'overview'),
-      mk('2', 'Chi Tiết Khu Vực', () => cb.detail(), 'detail'),
-      mk('4', 'Bóc Tách Kỹ Thuật', () => cb.explode(), 'explode'),
+      mk('1', 'Toàn Cảnh Quần Thể', 'Toàn cảnh', () => cb.overview(), 'overview'),
+      mk('2', 'Chi Tiết Khu Vực', 'Chi tiết', () => cb.detail(), 'detail'),
+      mk('4', 'Bóc Tách Kỹ Thuật', 'Bóc tách', () => cb.explode(), 'explode'),
       h('div', 'sep'),
     );
     const era = h('div'); era.id = 'era';
     const seg = h('div', 'seg');
-    for (const [e, label] of [['present', 'Hiện tại'], ['past', 'Quá khứ · Phục dựng']] as const) {
-      const b = document.createElement('button'); b.textContent = label; b.onclick = () => cb.setEra(e);
+    for (const [e, label] of [['present', 'Hiện tại'], ['past', 'Quá khứ<span class="long"> · Phục dựng</span>']] as const) {
+      const b = document.createElement('button'); b.innerHTML = label; b.onclick = () => cb.setEra(e);
       this.eraBtns.push(b); seg.append(b);
     }
     const row = h('div', 'row');
@@ -119,7 +129,7 @@ export class Hud {
     }
     const eraWrap = h('div'); eraWrap.style.display = 'flex'; eraWrap.style.flexDirection = 'column'; eraWrap.style.gap = '4px';
     eraWrap.append(era);
-    this.dock.append(eraWrap, stages, h('div', 'sep'), mk('Space', 'Chuyển Đổi Quá Khứ – Hiện Tại', () => cb.toggleEra(), 'space'));
+    this.dock.append(eraWrap, stages, h('div', 'sep'), mk('Space', 'Chuyển Đổi Quá Khứ – Hiện Tại', 'Đổi thời kỳ', () => cb.toggleEra(), 'space'));
     // stages under the slider for compactness
     era.append(stages);
     this.root.append(this.dock);
@@ -135,6 +145,14 @@ export class Hud {
       this.cards.push(c); this.cardsWrap.append(c);
     }
     this.root.append(this.cardsWrap);
+    /* compact screens: numbered markers instead of eight side cards */
+    for (let i = 0; i < 8; i++) {
+      const b = h('button', 'marker pe', String(i + 1)) as HTMLButtonElement;
+      b.onclick = () => { this.picked = this.picked === b.dataset.a ? null : b.dataset.a!; };
+      this.markers.push(b); this.root.append(b);
+    }
+    // the zone row sits on top of the dock, whose height depends on the layout
+    new ResizeObserver(() => this.root.style.setProperty('--dock-h', `${this.dock.offsetHeight}px`)).observe(this.dock);
     this.toast.id = 'toast';
     this.root.append(this.toast);
   }
@@ -159,8 +177,14 @@ export class Hud {
     this.bar.style.width = `${p}%`;
     for (const [w, el] of this.wPills) el.classList.toggle('on', w === o.weather);
     for (const [z, el] of this.zPills) el.classList.toggle('on', z === o.zone);
+    if (o.zone !== this.shownZone) {
+      this.shownZone = o.zone;
+      const p = o.zone && this.zPills.get(o.zone);
+      if (p) this.zones.scrollTo({ left: p.offsetLeft - (this.zones.clientWidth - p.offsetWidth) / 2, behavior: 'smooth' });
+    }
     this.backBtn.style.display = o.view === 'overview' ? 'none' : '';
     this.soundPill.classList.toggle('on', o.sound);
+    this.ceremonyPill.classList.toggle('on', o.ceremony);
     this.bView.overview.classList.toggle('on', o.view === 'overview');
     this.bView.detail.classList.toggle('on', o.view === 'detail');
     this.bView.explode.classList.toggle('on', o.view === 'explode');
@@ -193,15 +217,53 @@ export class Hud {
 
   private rectOf(el: HTMLElement) { return el.getBoundingClientRect(); }
 
+  private fillCard(c: HTMLDivElement, d: CalloutDef, no: number, pastHidden: boolean) {
+    const key = d.anchor + (pastHidden ? 'd' : '');
+    if (c.dataset.k !== key) {
+      c.dataset.k = key;
+      c.innerHTML = `<div class="hd"><span class="no">${String(no).padStart(2, '0')}</span><span class="ti">${d.title}</span>${d.past ? '<span class="tag">PHỤC DỰNG</span>' : ''}</div><div class="vi">${d.vi}</div><div class="en">${d.en}</div>`;
+    }
+    c.classList.toggle('dim', pastHidden);
+  }
+
+  /** tap a numbered marker to read its card, shown above the zone row */
+  private layoutMarkers(defs: CalloutDef[], anchors: ({ x: number; y: number; onScreen: boolean } | null)[], alpha: number, eraP: number) {
+    for (const c of this.cards) c.style.display = 'none';
+    const top = this.climate.getBoundingClientRect().bottom + 15;
+    const bottom = this.zones.getBoundingClientRect().top - 15;
+    let n = 0;
+    defs.forEach((d, i) => {
+      const a = anchors[i];
+      // markers never cover the header or the controls
+      if (!a || !a.onScreen || a.y < top || a.y > bottom) return;
+      const b = this.markers[i];
+      b.dataset.a = d.anchor;
+      b.style.display = 'block';
+      b.style.left = `${a.x}px`; b.style.top = `${a.y}px`; b.style.opacity = String(alpha);
+      b.classList.toggle('on', this.picked === d.anchor);
+      n++;
+    });
+    const i = defs.findIndex((d) => d.anchor === this.picked);
+    if (i >= 0) {
+      const c = this.cards[0];
+      this.fillCard(c, defs[i], i + 1, !!defs[i].past && eraP < 0.5);
+      c.style.cssText = `display:block;opacity:${alpha}`;
+    }
+    this.layout = { count: n, overlaps: 0, outOfBounds: 0, hudOverlaps: 0 };
+  }
+
   /** lay out 4 left + 4 right CAD cards with leader lines to projected anchors */
   layoutCallouts(defs: CalloutDef[] | null, anchors: ({ x: number; y: number; visible: boolean; onScreen: boolean } | null)[], alpha: number, eraP: number) {
     const W = window.innerWidth, H = window.innerHeight;
     while (this.leaders.firstChild) this.leaders.removeChild(this.leaders.firstChild);
+    for (const m of this.markers) m.style.display = 'none';
     if (!defs || alpha <= 0.02) {
+      this.picked = null;
       for (const c of this.cards) { c.style.opacity = '0'; c.style.display = 'none'; }
       this.layout = { count: 0, overlaps: 0, outOfBounds: 0, hudOverlaps: 0 };
       return;
     }
+    if (compactQuery.matches) { this.layoutMarkers(defs, anchors, alpha, eraP); return; }
     const hb = this.rectOf(this.hdr), zb = this.rectOf(this.zones), db = this.rectOf(this.dock), cb = this.rectOf(this.climate);
     const top = Math.max(hb.bottom, cb.bottom) + 14;
     const bottom = Math.min(zb.top, db.top) - 14;
@@ -224,12 +286,7 @@ export class Hud {
         const x = side === 'L' ? 18 : W - 18 - cardW;
         const y = top + slot * (cardH + gap);
         const pastHidden = d.past && eraP < 0.5;
-        const key = d.anchor + (pastHidden ? 'd' : '');
-        if (c.dataset.k !== key) {
-          c.dataset.k = key;
-          c.innerHTML = `<div class="hd"><span class="no">${String(di + 1).padStart(2, '0')}</span><span class="ti">${d.title}</span>${d.past ? '<span class="tag">PHỤC DỰNG</span>' : ''}</div><div class="vi">${d.vi}</div><div class="en">${d.en}</div>`;
-        }
-        c.classList.toggle('dim', !!pastHidden);
+        this.fillCard(c, d, di + 1, !!pastHidden);
         c.style.display = 'block';
         c.style.left = `${x}px`; c.style.top = `${y}px`; c.style.width = `${cardW}px`; c.style.height = `${cardH}px`;
         c.style.opacity = String(alpha);

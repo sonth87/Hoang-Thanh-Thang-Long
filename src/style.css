@@ -13,7 +13,7 @@
 html, body { margin: 0; height: 100%; background: #0d0a08; overflow: hidden; }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; user-select: none; }
 #app { position: fixed; inset: 0; }
-#app canvas { display: block; width: 100%; height: 100%; outline: none; cursor: grab; }
+#app canvas { touch-action: none; -webkit-touch-callout: none; display: block; width: 100%; height: 100%; outline: none; cursor: grab; }
 #app canvas.hovering { cursor: pointer; }
 #app canvas:active { cursor: grabbing; }
 
@@ -111,3 +111,60 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #toast { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); padding: 8px 14px; border-radius: 16px; background: var(--panel-solid); border: 1px solid var(--line); font: 12px/1 var(--sans); color: var(--ink); opacity: 0; transition: opacity .3s; }
 #toast.show { opacity: 1; }
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0a08; color: var(--brass); font: italic 16px var(--serif); letter-spacing: .08em; z-index: 5; transition: opacity .6s; }
+
+.short, .compact-only, .marker { display: none; }
+@media (pointer: coarse) { kbd, .key-hint { display: none !important; } }
+
+/* ---------- phones, tablets, small windows (see device.ts) ---------- */
+@media (max-width: 1100px), (max-height: 520px) {
+  #hud { --top: max(8px, env(safe-area-inset-top)); --bot: max(8px, env(safe-area-inset-bottom)); --l: max(8px, env(safe-area-inset-left)); --r: max(8px, env(safe-area-inset-right)); }
+  .long, kbd, .key-hint, .sep, #stages, #hdr .t1, #hdr .tele, .b-space { display: none !important; }
+  .short { display: inline; }
+  .compact-only { display: inline-flex; }
+
+  #hdr { left: var(--l); right: var(--r); top: var(--top); width: auto; padding: 6px 10px; text-align: center; }
+  #hdr .t2 { font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+  #hdr .bar { margin-top: 4px; }
+  #climate { left: var(--l); right: var(--r); top: calc(var(--top) + 44px); justify-content: center; flex-wrap: wrap; }
+  #climate .pill { height: 36px; padding: 0 11px; }
+  #climate .pill:not(.on), #zones .pill:not(.on) { background: var(--panel-solid); }
+  #climate .pill.on { background-color: #4a3a22; }
+  #cards { position: absolute; inset: 0; z-index: 2; }
+
+  #zones { left: var(--l); right: var(--r); transform: none; bottom: calc(var(--bot) + var(--dock-h, 108px) + 6px); overflow-x: auto; pointer-events: auto; scrollbar-width: none; justify-content: safe center; }
+  #zones .pill { height: 36px; flex: none; }
+
+  #dock { left: var(--l); right: var(--r); transform: none; bottom: var(--bot); height: auto; flex-wrap: wrap; justify-content: center; padding: 6px; gap: 6px; }
+  .btn { flex: 1; justify-content: center; height: 40px; padding: 0 6px; }
+  #dock > div:not(.sep) { flex-basis: 100%; }
+  #era { width: 100%; }
+  #era .seg button { height: 32px; }
+  #era input[type=range] { height: 6px; margin: 11px 0; touch-action: none; }
+  #era input[type=range]::-webkit-slider-thumb { width: 24px; height: 24px; }
+
+  #toast { top: calc(var(--top) + 90px); width: max-content; max-width: calc(100% - 24px); line-height: 1.35; text-align: center; pointer-events: none; }
+  #leaders, #tag { display: none; }
+
+  .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: 50%; border: 1px solid #3c280a; background: var(--brass); color: #1a1208; font: 600 12px/1 var(--sans); }
+  .marker.on { background: #fff4dc; box-shadow: 0 0 0 4px rgba(214,178,108,0.5); }
+  #cards .card { left: var(--l); right: var(--r); bottom: calc(var(--bot) + var(--dock-h, 108px) + 48px); width: auto; max-width: 460px; margin: 0 auto; }
+  .card .ti, .card .en { white-space: normal; }
+}
+
+/* landscape phone: little height, so one row for everything */
+@media (max-height: 520px) {
+  #hdr { right: auto; max-width: 36%; text-align: left; }
+  #climate { left: auto; top: var(--top); }
+  #dock { flex-wrap: nowrap; }
+  #dock > div:not(.sep) { flex: 1.6; }
+  .btn { flex: 1; }
+  #era { flex-direction: row; align-items: center; gap: 8px; }
+  #era .seg, #era .row { flex: 1; }
+  #toast { top: calc(var(--top) + 46px); }
+  #cards .card { right: auto; width: 320px; }
+}
+
+@media (max-width: 400px) {
+  #climate { gap: 4px; }
+  #climate .pill { padding: 0 8px; gap: 5px; }
+}

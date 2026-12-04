@@ -1,3 +1,4 @@
+import { isTouch } from './device';
 import * as THREE from 'three';
 import { mulberry32 } from './kit';
 
@@ -126,7 +127,8 @@ export class WeatherSystem {
     scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    const shadowSize = isTouch ? 2048 : 4096;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     const sc = this.sun.shadow.camera;
     sc.left = -40; sc.right = 40; sc.top = 34; sc.bottom = -34; sc.near = 5; sc.far = 160;
     this.sun.shadow.bias = -0.00025;
