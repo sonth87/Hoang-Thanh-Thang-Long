@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Builder, lotusBase, M, mulberry32 } from '../kit';
 import { makeHall } from '../roof';
-import type { BuildCtx } from '../context';
+import { LAYOUT, type BuildCtx } from '../context';
 
-export const PIT = { x0: -30, x1: -15, z0: 1, z1: 22 };
+export const PIT = LAYOUT.pit; // ≈140 × 140 m excavation west of Hoàng Diệu street
 export const STRATA = [
-  { key: 'nguyen', top: 0, bot: -0.6, inset: 1.0 },
-  { key: 'le', top: -0.6, bot: -1.3, inset: 1.9 },
-  { key: 'tran', top: -1.3, bot: -2.1, inset: 2.8 },
+  { key: 'nguyen', top: 0, bot: -0.6, inset: 1.2 },
+  { key: 'le', top: -0.6, bot: -1.3, inset: 2.3 },
+  { key: 'tran', top: -1.3, bot: -2.1, inset: 3.4 },
   { key: 'ly', top: -2.1, bot: -3.0, inset: -1 },
   { key: 'daila', top: -3.0, bot: -4.2, inset: -1 },
 ];
@@ -17,9 +17,11 @@ export function buildKhaoCo(ctx: BuildCtx) {
   const { m } = ctx;
   const { x0, x1, z0, z1 } = PIT;
   const rng = mulberry32(31);
-  const lyCols: { cx: number; cz: number; nx: number; nz: number; bx: number; bz: number }[] = [
-    { cx: -22.5, cz: 7.6, nx: 5, nz: 3, bx: 1.3, bz: 1.4 },
-    { cx: -22.5, cz: 15.4, nx: 5, nz: 3, bx: 1.3, bz: 1.4 },
+  const lyCols: { cx: number; cz: number; nx: number; nz: number; bx: number; bz: number; rebuild: boolean }[] = [
+    { cx: -47, cz: -6, nx: 5, nz: 3, bx: 1.3, bz: 1.4, rebuild: true },
+    { cx: -37, cz: -6, nx: 5, nz: 3, bx: 1.3, bz: 1.4, rebuild: false },
+    { cx: -47, cz: 6, nx: 5, nz: 3, bx: 1.3, bz: 1.4, rebuild: false },
+    { cx: -37, cz: 6, nx: 5, nz: 3, bx: 1.3, bz: 1.4, rebuild: true },
   ];
 
   const wellPos = new THREE.Vector3();
@@ -39,7 +41,6 @@ export function buildKhaoCo(ctx: BuildCtx) {
       b.boxB(mat, x1 - hx1, h, hz1 - hz0, (hx1 + x1) / 2, yc, (hz0 + hz1) / 2, 0, uv);
     }
     // thin divider seam between layers (sharp museum cut line)
-    b.boxB(m.earth, x1 - x0 + 0.02, 0.025, 0.02, (x0 + x1) / 2, L.bot - 0.012, z1 + 0.001, 0, 1);
     b.boxB(m.earth, 0.02, 0.025, z1 - z0 + 0.02, x0 - 0.001, L.bot - 0.012, (z0 + z1) / 2, 0, 1);
 
     /* features per layer */
@@ -66,14 +67,14 @@ export function buildKhaoCo(ctx: BuildCtx) {
     }
     if (L.key === 'tran') {
       // Trần brick well (giếng cổ) on the north band
-      const wx = -24.5, wz = z0 + (STRATA[1].inset + L.inset) / 2;
+      const wx = -45, wz = z0 + (STRATA[1].inset + L.inset) / 2;
       for (let r = 0; r < 4; r++) b.add(new THREE.TorusGeometry(0.34, 0.07, 6, 18), m.brickVo, M(wx, L.top + 0.05 + r * 0.09, wz, 0, Math.PI / 2), 3);
       b.add(new THREE.CircleGeometry(0.3, 18), m.glassDark, M(wx, L.top + 0.02, wz, 0, -Math.PI / 2), 1);
       wellPos.set(wx, L.top + 0.4, wz);
       // terracotta drain pipe in section on the west face
-      for (let r = 0; r < 3; r++) b.add(new THREE.TorusGeometry(0.17, 0.05, 6, 14), m.brickRed, M(x0 - 0.02, L.top - 0.4, 6 + r * 4.5, Math.PI / 2), 3);
+      for (let r = 0; r < 3; r++) b.add(new THREE.TorusGeometry(0.17, 0.05, 6, 14), m.brickRed, M(x0 - 0.02, L.top - 0.4, -8 + r * 6, Math.PI / 2), 3);
       // scattered Trần tiles with lotus-ends
-      for (let n = 0; n < 12; n++) b.boxB(m.tileOld, 0.22, 0.04, 0.16, x1 - 2.35 + (rng() - 0.5) * 0.4, L.top, z0 + 4 + rng() * 14, rng() * 3, 2);
+      for (let n = 0; n < 12; n++) b.boxB(m.tileOld, 0.22, 0.04, 0.16, x1 - 2.85 + (rng() - 0.5) * 0.4, L.top, z0 + 4 + rng() * (z1 - z0 - 8), rng() * 3, 2);
     }
     if (L.key === 'ly') {
       const y = L.top;
@@ -89,42 +90,41 @@ export function buildKhaoCo(ctx: BuildCtx) {
         }
       }
       // brick drainage channel (cống thoát nước) across the Lý floor
-      const cz = 11.5;
-      b.boxB(m.brickVo, 8.6, 0.16, 0.12, -22.5, y, cz - 0.24, 0, 2);
-      b.boxB(m.brickVo, 8.6, 0.16, 0.12, -22.5, y, cz + 0.24, 0, 2);
-      b.boxB(m.brickRed, 8.6, 0.03, 0.4, -22.5, y, cz, 0, 2);
-      for (let x = -26.5; x < -18; x += 1.2) b.boxB(m.tileOld, 0.5, 0.04, 0.6, x, y + 0.16, cz, 0, 2);
+      const cz = 0;
+      b.boxB(m.brickVo, 21, 0.16, 0.12, x0 + 10.5, y, cz - 0.24, 0, 2);
+      b.boxB(m.brickVo, 21, 0.16, 0.12, x0 + 10.5, y, cz + 0.24, 0, 2);
+      b.boxB(m.brickRed, 21, 0.03, 0.4, x0 + 10.5, y, cz, 0, 2);
+      for (let x = x0 + 4; x < x0 + 20.5; x += 1.2) b.boxB(m.tileOld, 0.5, 0.04, 0.6, x, y + 0.16, cz, 0, 2);
       // second well (Lý)
-      for (let r = 0; r < 3; r++) b.add(new THREE.TorusGeometry(0.3, 0.06, 6, 18), m.brickVo, M(-19.2, y + 0.05 + r * 0.08, 11.5 + 1.4, 0, Math.PI / 2), 3);
-      b.add(new THREE.CircleGeometry(0.26, 18), m.glassDark, M(-19.2, y + 0.02, 12.9, 0, -Math.PI / 2), 1);
+      for (let r = 0; r < 3; r++) b.add(new THREE.TorusGeometry(0.3, 0.06, 6, 18), m.brickVo, M(-42, y + 0.05 + r * 0.08, 1.4, 0, Math.PI / 2), 3);
+      b.add(new THREE.CircleGeometry(0.26, 18), m.glassDark, M(-42, y + 0.02, 1.4, 0, -Math.PI / 2), 1);
       // culvert section on the south face
-      b.add(new THREE.CircleGeometry(0.3, 18, 0, Math.PI), m.felt, M(-22.5, y - 0.75, z1 + 0.012), false);
-      b.add(new THREE.TorusGeometry(0.34, 0.06, 6, 18, Math.PI), m.brickVo, M(-22.5, y - 0.75, z1 + 0.02), 3);
+      b.add(new THREE.CircleGeometry(0.3, 18, 0, Math.PI), m.felt, M(x0 - 0.012, y - 0.75, 0, -Math.PI / 2), false);
+      b.add(new THREE.TorusGeometry(0.34, 0.06, 6, 18, Math.PI), m.brickVo, M(x0 - 0.02, y - 0.75, 0, -Math.PI / 2), 3);
       // phoenix/dragon tile fragments
-      for (let n = 0; n < 16; n++) b.boxB(rng() < 0.5 ? m.tileGreen : m.tileOld, 0.2, 0.05, 0.14, -26.6 + rng() * 8.2, y, 4.2 + rng() * 14.6, rng() * 3, 2);
+      for (let n = 0; n < 16; n++) b.boxB(rng() < 0.5 ? m.tileGreen : m.tileOld, 0.2, 0.05, 0.14, x0 + 3.8 + rng() * (x1 - x0 - 7.6), y, z0 + 3.8 + rng() * (z1 - z0 - 7.6), rng() * 3, 2);
     }
     const grp = b.build();
     const ex = new THREE.Vector3(0, (4 - k) * 1.25, 0);
     ctx.part(grp, 0, 0, 0, { zone: 'khaoco', layer: 0, explode: ex, name: L.key });
     const ay = (L.top + L.bot) / 2;
-    ctx.anchor('kc_' + L.key, grp, x0 + 3 + k * 1.6, ay, z1);
+    ctx.anchor('kc_' + L.key, grp, x0, ay, -6 + k * 3);
     if (L.key === 'tran') ctx.anchor('kc_well', grp, wellPos.x, wellPos.y, wellPos.z);
     if (L.key === 'ly') {
-      ctx.anchor('kc_drain', grp, -18.2, L.top + 0.1, 11.5);
-      ctx.anchor('kc_bases', grp, -19.9, L.top + 0.2, 13.3);
+      ctx.anchor('kc_drain', grp, x0 + 20.5, L.top + 0.1, 0);
+      ctx.anchor('kc_bases', grp, -37 + 3.25, L.top + 0.2, 6 + 2.1);
     }
   });
 
   /* brass cut-frame posts at the exposed corner (museum section frame) */
   const fb = new Builder();
-  fb.boxB(m.brass, 0.14, 4.3, 0.14, x0 - 0.02, -4.25, z1 + 0.02, 0, 1);
+  for (const z of [z0, z1]) fb.boxB(m.brass, 0.14, 4.3, 0.14, x0 - 0.02, -4.25, z, 0, 1);
   fb.boxB(m.brass, 0.12, 0.12, z1 - z0, x0 - 0.02, -0.06, (z0 + z1) / 2, 0, 1);
-  fb.boxB(m.brass, x1 - x0, 0.12, 0.12, (x0 + x1) / 2, -0.06, z1 + 0.02, 0, 1);
   const frame = fb.build();
   ctx.root.add(frame);
 
   /* past: Lý-dynasty halls resurrected over their excavated footings */
-  lyCols.forEach((g, i) => {
+  lyCols.filter((g) => g.rebuild).forEach((g, i) => {
     const h = makeHall(m, { nx: g.nx, nz: g.nz, bx: g.bx, bz: g.bz, colH: 2.0, colR: 0.15, baseH: 0.05, baseMargin: 0.3, roofH: 1.3, overhang: 0.75, tile: 'green', ornament: 'imperial', lanterns: i === 0, bare: true });
     const y = STRATA[3].top + 0.05;
     const exCol = new THREE.Vector3(0, 1.25 + 2.2, 0), exRoof = new THREE.Vector3(0, 1.25 + 4.4, 0);

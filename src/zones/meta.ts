@@ -16,8 +16,8 @@ export interface ZoneMeta {
   callouts: CalloutDef[];
 }
 
-export const OVERVIEW_CAM: CamPose = { pos: [-49, 47, 60], target: [1.0, -8.0, -0.5] };
-export const OVERVIEW_EXPLODE_CAM: CamPose = { pos: [-55, 56, 68], target: [1.0, -4.0, -0.5] };
+export const OVERVIEW_CAM: CamPose = { pos: [-104, 90, 143], target: [-12, -8, 22] };
+export const OVERVIEW_EXPLODE_CAM: CamPose = { pos: [-112, 100, 152], target: [-12, -4, 22] };
 
 export const OVERVIEW_CALLOUTS: CalloutDef[] = [
   { anchor: 'cc_flag', title: 'Cột Cờ Hà Nội', vi: 'Kỳ đài bát giác dựng năm 1812 trên ba tầng đế vuông.', en: 'Hanoi Flag Tower · 1812 octagonal tower' },
@@ -35,8 +35,8 @@ const P = (x: number, y: number, z: number): [number, number, number] => [x, y, 
 export const ZONES: ZoneMeta[] = [
   {
     id: 'cotco', name: 'Cột Cờ Hà Nội', short: 'Cột Cờ', desc: 'Kỳ đài 1812 · ba tầng đế, tháp bát giác & vọng lâu', en: 'Hanoi Flag Tower',
-    cam: { pos: P(-16.2, 11.9, 38), target: P(4, 3, 17) }, explodeCam: { pos: P(-22.1, 17.7, 46), target: P(4, 5.2, 17) },
-    hit: { min: P(-0.5, 0, 13), max: P(9, 11, 21) }, ring: [-0.4, 8.4, 13.1, 20.9], levels: 5,
+    cam: { pos: P(-19, 11.5, 99), target: P(0, 3.2, 77) }, explodeCam: { pos: P(-28.5, 18.5, 111), target: P(0, 4.8, 78.5) },
+    hit: { min: P(-4.6, 0, 72.6), max: P(4.6, 9, 81.6) }, ring: [-4.6, 4.6, 72.6, 81.6], levels: 5,
     callouts: [
       { anchor: 'cc_flag', title: 'Cột cờ & lá cờ', vi: 'Cột thép cao trên vọng lâu, tổng cao ~41 m.', en: 'Flagpole & lookout · 41 m' },
       { anchor: 'cc_tower', title: 'Thân tháp bát giác', vi: '39 cửa sổ rẻ quạt & 6 cửa tròn lấy sáng cầu thang xoắn.', en: 'Octagonal shaft, spiral stair' },
@@ -50,8 +50,8 @@ export const ZONES: ZoneMeta[] = [
   },
   {
     id: 'doanmon', name: 'Đoan Môn', short: 'Đoan Môn', desc: 'Cổng chính năm cửa vòm · lầu canh gỗ', en: 'Five-arch Gate & Watch Pavilion',
-    cam: { pos: P(-15.5, 12.7, 30.2), target: P(4, 2.8, 7.2) }, explodeCam: { pos: P(-20.6, 17.6, 37.4), target: P(4, 5.3, 7.2) },
-    hit: { min: P(-3.6, 0, 3.0), max: P(11.6, 9, 9.6) }, ring: [-3.9, 11.9, 3.0, 9.9], levels: 3,
+    cam: { pos: P(-10.4, 7.6, 46.2), target: P(0, 1.9, 32.6) }, explodeCam: { pos: P(-14.6, 11.2, 51.6), target: P(0, 3.0, 32.6) },
+    hit: { min: P(-4.8, 0, 29.8), max: P(4.8, 5.5, 34.8) }, ring: [-5.2, 5.2, 29.8, 34.8], levels: 3,
     callouts: [
       { anchor: 'dm_arch', title: 'Năm cửa vòm', vi: 'Cửa giữa dành cho vua, bốn cửa bên cho quan lại.', en: 'Five arched portals' },
       { anchor: 'dm_brick', title: 'Gạch vồ thời Lê', vi: 'Gạch nung cỡ lớn, xây mạch vữa vôi – mật mía.', en: 'Large baked-clay bricks' },
@@ -65,8 +65,8 @@ export const ZONES: ZoneMeta[] = [
   },
   {
     id: 'sanchau', name: 'Sân Chầu & Mạch Nước Cổ', short: 'Sân Chầu', desc: 'Sân thiết triều · kênh nước cổ & cầu đá', en: 'Ceremonial Court & Ancient Canal',
-    cam: { pos: P(-19, 20.5, 10), target: P(4.5, -0.8, 2.2) }, explodeCam: { pos: P(-19.5, 22, 10.5), target: P(4.5, 0.8, 2.2) },
-    hit: { min: P(-14, 0, -0.3), max: P(19.5, 3, 5.4) }, ring: [-14.3, 19.6, -0.3, 5.45], levels: 3,
+    cam: { pos: P(-27, 23, 36), target: P(1.5, -1, 17.4) }, explodeCam: { pos: P(-28, 25, 37.5), target: P(1.5, 0.8, 17.4) },
+    hit: { min: P(-15.2, 0, 5.4), max: P(18.2, 2.5, 29.8) }, ring: [-15.3, 18.3, 5.3, 30.0], levels: 3,
     callouts: [
       { anchor: 'sc_canal', title: 'Mạch nước cổ', vi: 'Kênh dẫn nước lộ thiên, kè đá xanh hai bờ.', en: 'Open ancient canal' },
       { anchor: 'sc_culvert', title: 'Cống thoát nước', vi: 'Ống cống gạch đổ nước từ sân vào kênh.', en: 'Brick drainage culverts' },
@@ -80,8 +80,8 @@ export const ZONES: ZoneMeta[] = [
   },
   {
     id: 'kinhthien', name: 'Thềm Rồng & Điện Kính Thiên', short: 'Kính Thiên', desc: 'Trục chính · rồng đá & chính điện', en: 'Dragon Stairway & Throne Hall',
-    cam: { pos: P(-20, 16.8, 20.1), target: P(4, 2.2, -7.2) }, explodeCam: { pos: P(-26.4, 23.4, 26.4), target: P(4, 5.3, -7.2) },
-    hit: { min: P(-6.2, 0, -13.2), max: P(14.2, 10, -0.2) }, ring: [-6.5, 14.5, -13.4, -0.1], levels: 3,
+    cam: { pos: P(-12.8, 9.6, 15.6), target: P(0, 1.4, 0.4) }, explodeCam: { pos: P(-19.4, 15.6, 23), target: P(0, 3.4, 0.4) },
+    hit: { min: P(-6, 0, -4.5), max: P(6, 6, 5.7) }, ring: [-6.1, 6.1, -4.5, 5.8], levels: 3,
     callouts: [
       { anchor: 'kt_platform', title: 'Nền điện Kính Thiên', vi: 'Nền đá xanh cao ~2 m, móng gạch nhiều lớp.', en: 'Raised bluestone platform' },
       { anchor: 'kt_steps', title: 'Ba lối bậc', vi: 'Chín bậc đá chia ba lối, lối giữa là ngự đạo.', en: 'Nine-step triple stairway' },
@@ -95,8 +95,8 @@ export const ZONES: ZoneMeta[] = [
   },
   {
     id: 'haulau', name: 'Hậu Lâu', short: 'Hậu Lâu', desc: 'Lầu Công Chúa · ba tầng mái trên trục Bắc', en: 'Rear Pavilion / Princess Tower',
-    cam: { pos: P(-15, 13.5, -35.5), target: P(4, 2.6, -17) }, explodeCam: { pos: P(-21, 20, -42), target: P(4, 5.2, -17) },
-    hit: { min: P(-0.8, 0, -21.3), max: P(8.8, 9, -13.4) }, ring: [-1.0, 9.0, -21.3, -13.4], levels: 3,
+    cam: { pos: P(-7.6, 5.4, -20.4), target: P(0, 1.6, -29.8) }, explodeCam: { pos: P(-14.2, 10.6, -12.6), target: P(0, 3.6, -29.8) },
+    hit: { min: P(-2.6, 0, -32.2), max: P(2.6, 5, -27.6) }, ring: [-2.7, 2.7, -32.3, -27.5], levels: 3,
     callouts: [
       { anchor: 'hl_terrace', title: 'Nền đá', vi: 'Nền đá xanh với ba bậc lên chính diện.', en: 'Stone terrace' },
       { anchor: 'hl_body', title: 'Thân lầu tầng một', vi: 'Tường gạch dày chịu lực, trát vôi.', en: 'Load-bearing brick storey' },
@@ -110,8 +110,8 @@ export const ZONES: ZoneMeta[] = [
   },
   {
     id: 'khaoco', name: 'Địa Tầng Khảo Cổ', short: 'Khảo Cổ', desc: '18 Hoàng Diệu · lớp Lý – Trần – Lê – Nguyễn', en: 'Archaeological Strata Cutaway',
-    cam: { pos: P(-44.5, 13.7, 41.5), target: P(-22, -2.2, 11.5) }, explodeCam: { pos: P(-53.9, 18.4, 51.4), target: P(-22, 0.4, 11.5) },
-    hit: { min: P(-30, -4.2, 1), max: P(-15, 3, 22) }, ring: [-30.2, -14.8, 0.8, 22.2], levels: 5,
+    cam: { pos: P(-78, 19, 37), target: P(-42.5, -2, 2.5) }, explodeCam: { pos: P(-88, 25, 46), target: P(-42.5, 0.4, 2.5) },
+    hit: { min: P(-56.2, -4.2, -14.2), max: P(-27.8, 3, 14.2) }, ring: [-56.2, -27.8, -14.2, 14.2], levels: 5,
     callouts: [
       { anchor: 'kc_nguyen', title: 'Lớp Nguyễn (1802–1945)', vi: 'Gạch lát & móng tường, lớp trên cùng.', en: 'Nguyễn stratum · top' },
       { anchor: 'kc_le', title: 'Lớp Lê (1428–1789)', vi: 'Móng tường gạch vồ, nền sỏi đầm.', en: 'Lê stratum · brick footings' },

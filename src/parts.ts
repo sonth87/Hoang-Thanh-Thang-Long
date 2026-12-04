@@ -39,9 +39,7 @@ export interface Part {
 /* Stage windows across eraProgress: Gạch đất đá -> Khung gỗ & đấu củng -> Mái ngói & chi tiết */
 export const STAGES: [number, number][] = [[0.0, 0.42], [0.3, 0.72], [0.58, 1.0]];
 
-export const EXPLODE_SPACING: Record<ZoneId, number> = {
-  doanmon: 3.2, kinhthien: 3.6, khaoco: 2.6, haulau: 3.0, cotco: 3.4, sanchau: 2.4,
-};
+export const EXPLODE_SPACING: Record<ZoneId, number> = { doanmon: 1.4, kinhthien: 1.7, khaoco: 2.6, haulau: 1.15, cotco: 2.2, sanchau: 1.5 };
 
 function easeOutBack(t: number) {
   const c1 = 1.25, c3 = c1 + 1;

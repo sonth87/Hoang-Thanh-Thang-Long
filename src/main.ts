@@ -64,7 +64,7 @@ controls.target.set(...OVERVIEW_CAM.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 5;
-controls.maxDistance = 150;
+controls.maxDistance = 320;
 controls.maxPolarAngle = 1.42;
 controls.autoRotateSpeed = 0.35;
 controls.update();
@@ -85,12 +85,12 @@ const water = makeWaterMaterial();
 const ctx = makeCtx(scene, m, T, water);
 const uTime = { value: 0 };
 const trees = buildEnvironment(ctx, uTime);
-buildCotCo(ctx);
-buildDoanMon(ctx);
-buildSanChau(ctx);
-buildKinhThien(ctx);
-buildHauLau(ctx);
-buildKhaoCo(ctx);
+ctx.withXform({ ox: 4, oz: 17, tx: 0, tz: 77, s: 1 }, () => buildCotCo(ctx));
+ctx.withXform({ ox: 4, oz: 7.5, tx: 0, tz: 33, s: 0.62 }, () => buildDoanMon(ctx));
+ctx.withXform(null, () => buildSanChau(ctx));
+ctx.withXform({ ox: 4, oz: -8, tx: 0, tz: 0, s: 0.57 }, () => buildKinhThien(ctx));
+ctx.withXform({ ox: 4, oz: -17.5, tx: 0, tz: -30, s: 0.5 }, () => buildHauLau(ctx));
+ctx.withXform(null, () => buildKhaoCo(ctx));
 
 const weather = new WeatherSystem(scene, renderer, T.mist, ctx.lanternLights);
 weather.set('autumn', true);
@@ -388,7 +388,7 @@ function step(dt: number) {
   for (const c of ctx.ceremony) { c.visible = S.ceremonyP > 0.02; c.scale.set(1, Math.max(0.001, S.ceremonyP), 1); }
 
   // climate
-  const cl = weather.update(dt, S.time, camera);
+  const cl = weather.update(dt, S.time, camera, controls.target);
   renderer.toneMappingExposure = cl.exposure;
   bloom.strength = cl.bloom;
   bloom.threshold = 0.92;
@@ -562,6 +562,16 @@ W.__setCameraPose = (pos: [number, number, number], target: [number, number, num
 };
 W.__getDioramaMetrics = () => metrics();
 W.__releaseManual = () => { S.manual = false; last = performance.now(); };
+W.__zoneBounds = () => {
+  scene.updateMatrixWorld();
+  const out: Record<string, number[]> = {};
+  for (const z of ZONES) {
+    const b = new THREE.Box3();
+    for (const p of ctx.parts.parts) if (p.zone === z.id) b.expandByObject(p.obj);
+    out[z.id] = [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => Math.round(v * 10) / 10);
+  }
+  return out;
+};
 
 /* ---------------- start ---------------- */
 step(0);

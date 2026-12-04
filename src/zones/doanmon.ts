@@ -7,10 +7,10 @@ import type { BuildCtx } from '../context';
 export function buildDoanMon(ctx: BuildCtx) {
   const { m } = ctx;
   const X = 4, Z0 = 5.5, Z1 = 9.5; // back face z0, front face z1
-  const W = 15, H = 3.6, Dp = Z1 - Z0;
+  const W = 15, H = 2.0, Dp = Z1 - Z0; // ×0.62 placement → 46.5 m × 6.2 m
 
   /* rampart with five arched portals via extruded shape-with-holes */
-  const arches: [number, number, number][] = [[-5.1, 1.1, 1.2], [-2.7, 1.45, 1.45], [0, 1.9, 1.75], [2.7, 1.45, 1.45], [5.1, 1.1, 1.2]];
+  const arches: [number, number, number][] = [[-5.1, 0.95, 0.5], [-2.7, 1.2, 0.6], [0, 1.6, 0.72], [2.7, 1.2, 0.6], [5.1, 0.95, 0.5]];
   const shape = new THREE.Shape();
   shape.moveTo(-W / 2, 0);
   for (const [cx, w, hs] of arches) {
@@ -38,8 +38,8 @@ export function buildDoanMon(ctx: BuildCtx) {
     rb.add(ring, m.stoneWarm, M(cx, hs, -Dp / 2 - 0.01), 2);
   }
   // inscription tablet above central arch
-  rb.boxB(m.stone, 1.6, 0.55, 0.08, 0, 2.75, Dp / 2 + 0.04, 0, 1);
-  rb.boxB(m.gold, 1.75, 0.06, 0.1, 0, 3.3, Dp / 2 + 0.05, 0, 2);
+  rb.boxB(m.stone, 1.4, 0.24, 0.08, 0, 1.6, Dp / 2 + 0.04, 0, 1);
+  rb.boxB(m.gold, 1.5, 0.05, 0.1, 0, 1.86, Dp / 2 + 0.05, 0, 2);
   const rampart = rb.build();
   ctx.part(rampart, X, 0, (Z0 + Z1) / 2, { zone: 'doanmon', layer: 0, explode: new THREE.Vector3(0, 0, 0) });
   ctx.anchor('dm_arch', rampart, 0, 1.4, Dp / 2);
@@ -59,14 +59,14 @@ export function buildDoanMon(ctx: BuildCtx) {
 
   /* stepped side stairs (back, both ends) */
   const sb = new Builder();
-  const n = 14;
+  const n = 9;
   for (const s of [1, -1]) {
     const sx = s * (W / 2 - 1.0);
     for (let k = 0; k < n; k++) {
       const h = H * ((k + 1) / n);
-      sb.boxB(m.stone, 1.5, h, 0.17, sx, 0, -Dp / 2 - 2.3 + k * 0.165, 0, 0.8);
+      sb.boxB(m.stone, 1.5, h, 0.2, sx, 0, -Dp / 2 - 1.8 + k * 0.2, 0, 0.8);
     }
-    sb.boxB(m.brickVo, 0.22, H + 0.3, 2.4, sx + s * 0.86, 0, -Dp / 2 - 1.2, 0, 1.2);
+    sb.boxB(m.brickVo, 0.22, H + 0.3, 1.9, sx + s * 0.86, 0, -Dp / 2 - 0.95, 0, 1.2);
   }
   const stairs = sb.build();
   ctx.part(stairs, X, 0, (Z0 + Z1) / 2, { zone: 'doanmon', layer: 0, explode: new THREE.Vector3(0, 0, -1.2) });
@@ -100,8 +100,8 @@ export function buildDoanMon(ctx: BuildCtx) {
   /* past: lacquered gate leaves inside portals */
   const gb = new Builder();
   for (const [cx, w, hs] of arches) {
-    for (const s of [-1, 1]) gb.boxB(m.lacquerPanel, w / 2 - 0.04, hs + w * 0.3, 0.08, cx + s * (w / 4), 0.35, Dp / 2 - 0.7, 0, 0.7);
-    for (let k = 0; k < 4; k++) gb.box(m.gold, w - 0.1, 0.05, 0.1, cx, 0.7 + k * 0.45, Dp / 2 - 0.64, 0, 2);
+    for (const s of [-1, 1]) gb.boxB(m.lacquerPanel, w / 2 - 0.04, hs + w * 0.3, 0.08, cx + s * (w / 4), 0.02, Dp / 2 - 0.7, 0, 0.7);
+    for (let k = 0; k < 4; k++) gb.box(m.gold, w - 0.1, 0.04, 0.1, cx, 0.2 + k * 0.26, Dp / 2 - 0.64, 0, 2);
   }
   const gates = gb.build();
   ctx.part(gates, X, 0, PZ, { zone: 'doanmon', layer: 1, era: 'past', from: new THREE.Vector3(0, 0, 5), arc: 0.6 });

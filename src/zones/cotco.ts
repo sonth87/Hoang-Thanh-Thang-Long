@@ -13,9 +13,9 @@ export function buildCotCo(ctx: BuildCtx) {
   const { m } = ctx;
   const X = 4, Z = 17;
   const tiers = [
-    { wb: 6.6, wt: 6.3, h: 0.75 },
-    { wb: 4.5, wt: 4.25, h: 0.85 },
-    { wb: 2.5, wt: 2.3, h: 1.05 },
+    { wb: 8.5, wt: 8.1, h: 0.62 },   // 42.5 m · h 3.1 m
+    { wb: 5.4, wt: 5.1, h: 0.74 },   // 27 m · h 3.7 m
+    { wb: 2.56, wt: 2.4, h: 1.02 },  // 12.8 m · h 5.1 m
   ];
   let y = 0;
   tiers.forEach((t, i) => {
@@ -60,12 +60,12 @@ export function buildCotCo(ctx: BuildCtx) {
 
   /* octagonal tower with spiral of fan-shaped windows */
   const tb = new Builder();
-  const TH = 3.7;
-  tb.add(new THREE.CylinderGeometry(0.5, 0.6, TH, 8, 1), m.brickDark, M(0, TH / 2, 0, Math.PI / 8), 1.5);
-  for (let k = 0; k < 6; k++) tb.add(new THREE.CylinderGeometry(0.62 - k * 0.018, 0.62 - k * 0.018, 0.05, 8), m.stoneWarm, M(0, 0.6 + k * 0.6, 0, Math.PI / 8), 1);
+  const TH = 3.64; // 18.2 m octagonal shaft
+  tb.add(new THREE.CylinderGeometry(0.46, 0.55, TH, 8, 1), m.brickDark, M(0, TH / 2, 0, Math.PI / 8), 1.5);
+  for (let k = 0; k < 6; k++) tb.add(new THREE.CylinderGeometry(0.57 - k * 0.018, 0.57 - k * 0.018, 0.05, 8), m.stoneWarm, M(0, 0.6 + k * 0.6, 0, Math.PI / 8), 1);
   for (let k = 0; k < 26; k++) {
     const a = k * 0.95, yy = 0.25 + k * 0.13;
-    const r = 0.6 - (yy / TH) * 0.1 + 0.005;
+    const r = 0.55 - (yy / TH) * 0.09 + 0.005;
     tb.add(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10, 1, false, 0, Math.PI), m.felt, M(Math.sin(a) * r, yy, Math.cos(a) * r, a, Math.PI / 2, Math.PI / 2), false);
   }
   const tower = tb.build();
@@ -82,20 +82,20 @@ export function buildCotCo(ctx: BuildCtx) {
     lb.boxB(m.felt, 0.14, 0.22, 0.02, Math.sin(a) * 0.665, 0.3, Math.cos(a) * 0.665, a, false);
   }
   lb.add(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 16), m.stoneWarm, M(0, 0.72, 0), 1);
-  lb.cyl(m.iron, 0.035, 0.05, 2.6, 0, 0.72, 0, 8, false);
-  lb.add(new THREE.SphereGeometry(0.06, 10, 8), m.gold, M(0, 3.36, 0), false);
+  lb.cyl(m.iron, 0.03, 0.045, 1.7, 0, 0.72, 0, 8, false); // flagpole → ≈ 41 m total
+  lb.add(new THREE.SphereGeometry(0.05, 10, 8), m.gold, M(0, 2.45, 0), false);
   const look = lb.build();
   ctx.part(look, X, y, Z, { zone: 'cotco', layer: 0, explode: new THREE.Vector3(0, 4.0, 0) });
-  ctx.anchor('cc_flag', look, 0, 2.6, 0);
+  ctx.anchor('cc_flag', look, 0, 1.9, 0);
 
   const flagGeo = new THREE.PlaneGeometry(1.2, 0.8, 20, 12);
   flagGeo.translate(0.6, 0, 0);
   const fp = new THREE.Mesh(flagGeo, m.flagPresent);
-  fp.position.set(0.04, 2.9, 0);
+  fp.position.set(0.04, 2.0, 0);
   fp.castShadow = true;
   look.add(fp);
   const fpast = new THREE.Mesh(flagGeo.clone(), m.flagPast);
-  fpast.position.set(0.04, 2.9, 0);
+  fpast.position.set(0.04, 2.0, 0);
   fpast.castShadow = true;
   fpast.visible = false;
   look.add(fpast);
@@ -118,7 +118,7 @@ export function buildCotCo(ctx: BuildCtx) {
 
   /* past: Nguyễn-era Vauban-style citadel rampart along the south edge with Cửa Nam gate */
   const wb = new Builder();
-  const WZ = 21.1;
+  const WZ = Z + 6.6;
   const segs: [number, number][] = [[-13.5, 10.5], [17.5, 29.4]];
   for (const [x0, x1] of segs) {
     wb.boxB(m.brickVo, x1 - x0, 1.1, 0.7, (x0 + x1) / 2, 0, WZ, 0, 1.2);

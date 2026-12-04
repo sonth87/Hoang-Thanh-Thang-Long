@@ -26,7 +26,7 @@ const PRESETS: Record<WeatherId, Climate> = {
   autumn: {
     sunColor: C(0xffb877), sunIntensity: 3.2, sunPos: new THREE.Vector3(-48, 24, -14),
     hemiSky: C(0xffd7a8), hemiGround: C(0x5a4030), hemiIntensity: 0.8,
-    fogColor: C(0x6e5040), fogDensity: 0.0042,
+    fogColor: C(0x6e5040), fogDensity: 0.0021,
     skyTop: C(0x2c3a5c), skyMid: C(0xc77d4a), skyHorizon: C(0xf0b072),
     stars: 0, disc: 0.85, discColor: C(0xffc27a), discSize: 0.035,
     exposure: 1.12, lantern: 0.9, lampLight: 0.6,
@@ -37,7 +37,7 @@ const PRESETS: Record<WeatherId, Climate> = {
   night: {
     sunColor: C(0xa9c0ff), sunIntensity: 1.7, sunPos: new THREE.Vector3(-34, 44, -6),
     hemiSky: C(0x5266a8), hemiGround: C(0x1c1824), hemiIntensity: 0.75,
-    fogColor: C(0x141a34), fogDensity: 0.0055,
+    fogColor: C(0x141a34), fogDensity: 0.0029,
     skyTop: C(0x050818), skyMid: C(0x101a3c), skyHorizon: C(0x26305a),
     stars: 1, disc: 0.8, discColor: C(0xdfe8ff), discSize: 0.022,
     exposure: 1.3, lantern: 3.4, lampLight: 7.5,
@@ -48,7 +48,7 @@ const PRESETS: Record<WeatherId, Climate> = {
   drizzle: {
     sunColor: C(0xd9dde6), sunIntensity: 1.1, sunPos: new THREE.Vector3(-18, 50, 22),
     hemiSky: C(0xa9b2ba), hemiGround: C(0x3a3630), hemiIntensity: 0.85,
-    fogColor: C(0x6c7378), fogDensity: 0.0068,
+    fogColor: C(0x6c7378), fogDensity: 0.0036,
     skyTop: C(0x5d656e), skyMid: C(0x8a9096), skyHorizon: C(0xa4a8aa),
     stars: 0, disc: 0, discColor: C(0xffffff), discSize: 0.03,
     exposure: 1.0, lantern: 2.2, lampLight: 3.2,
@@ -130,7 +130,7 @@ export class WeatherSystem {
     const shadowSize = isTouch ? 2048 : 4096;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     const sc = this.sun.shadow.camera;
-    sc.left = -40; sc.right = 40; sc.top = 34; sc.bottom = -34; sc.near = 5; sc.far = 160;
+    sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 5; sc.far = 400;
     this.sun.shadow.bias = -0.00025;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.radius = 2.5;
@@ -148,7 +148,7 @@ export class WeatherSystem {
     const pos = new Float32Array(N * 2 * 3), seed = new Float32Array(N * 2 * 2);
     const r = mulberry32(99);
     for (let i = 0; i < N; i++) {
-      const x = (r() - 0.5) * 80, y = r() * 32, z = (r() - 0.5) * 60, sp = 0.7 + r() * 0.6;
+      const x = (r() - 0.5) * 90, y = r() * 32, z = (r() - 0.5) * 90, sp = 0.7 + r() * 0.6;
       for (let e = 0; e < 2; e++) {
         pos.set([x, y, z], (i * 2 + e) * 3);
         seed.set([e, sp], (i * 2 + e) * 2);
@@ -179,10 +179,10 @@ export class WeatherSystem {
     scene.add(this.rain);
 
     /* mist wisps */
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 40; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0, color: 0xffffff, fog: true }));
-      s.position.set((r() - 0.5) * 64, 0.6 + r() * 3.2, (r() - 0.5) * 46);
-      s.scale.set(14 + r() * 10, 3 + r() * 2.5, 1);
+      s.position.set(-14 + (r() - 0.5) * 84, 0.6 + r() * 3.2, 24 + (r() - 0.5) * 136);
+      s.scale.set(18 + r() * 14, 3 + r() * 2.5, 1);
       s.userData.speed = 0.15 + r() * 0.25;
       s.userData.base = s.position.clone();
       s.userData.k = 0.6 + r() * 0.4;
@@ -233,13 +233,25 @@ export class WeatherSystem {
   }
 
   /** advance climate blend; returns the live climate */
-  update(dt: number, time: number, cam: THREE.Camera) {
+  private focus = new THREE.Vector3();
+  private sunDir = new THREE.Vector3();
+  update(dt: number, time: number, cam: THREE.Camera, focus?: THREE.Vector3) {
     const k = 1 - Math.exp(-dt * 2.2);
     lerpClimate(this.cur, PRESETS[this.current], k);
     const c = this.cur;
     this.sun.color.copy(c.sunColor);
     this.sun.intensity = c.sunIntensity;
-    this.sun.position.copy(c.sunPos);
+    // shadow frustum follows the viewed area; its size tracks the viewing distance
+    if (focus) this.focus.copy(focus);
+    const dist = cam.position.distanceTo(this.focus);
+    const half = Math.min(95, Math.max(16, dist * 0.62));
+    const sc = this.sun.shadow.camera;
+    if (Math.abs(sc.right - half) > 0.5) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+    this.sunDir.copy(c.sunPos).normalize();
+    this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 180);
+    this.sun.target.position.copy(this.focus);
+    this.sun.target.updateMatrixWorld();
+    this.rain.position.set(this.focus.x, 0, this.focus.z);
     this.hemi.color.copy(c.hemiSky); this.hemi.groundColor.copy(c.hemiGround); this.hemi.intensity = c.hemiIntensity;
     const fog = this.scene.fog as THREE.FogExp2;
     fog.color.copy(c.fogColor); fog.density = c.fogDensity;
